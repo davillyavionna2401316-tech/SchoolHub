@@ -1888,14 +1888,21 @@
                                         <div>
                                             <div className="px-3 text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-2">MENU UTAMA</div>
                                             <nav className="space-y-1">
-                                                {[
-                                                    { id: 'dashboard', label: 'Dashboard Statistik', icon: 'bar-chart-3' },
-                                                    { id: 'buku-tamu-dash', label: 'Buku Tamu Kelola', icon: 'user-check' },
-                                                    { id: 'dokumentasi-dash', label: 'Kelola Dokumentasi', icon: 'image' },
-                                                    { id: 'notulen-dash', label: 'Notulen & Transkrip', icon: 'file-text' },
-                                                    { id: 'aspirasi-dash', label: 'Aspirasi & Pengaduan', icon: 'message-square' },
-                                                    { id: 'pengumuman-dash', label: 'Kelola Pengumuman', icon: 'megaphone' }
-                                                ].map((m) => (
+                                                {(String(userProfile.role || '').trim().toLowerCase() === 'kepala sekolah'
+                                                    ? [
+                                                        { id: 'dashboard', label: 'Dashboard', icon: 'bar-chart-3' },
+                                                        { id: 'buku-tamu-dash', label: 'Buku Tamu', icon: 'user-check' },
+                                                        { id: 'dokumentasi-dash', label: 'Dokumentasi', icon: 'image' },
+                                                        { id: 'aspirasi-dash', label: 'Aspirasi', icon: 'message-square' },
+                                                        { id: 'pengumuman-dash', label: 'Kelola Pengumuman', icon: 'megaphone' }
+                                                    ]
+                                                    : [
+                                                        { id: 'dashboard', label: 'Dashboard', icon: 'bar-chart-3' },
+                                                        { id: 'buku-tamu-dash', label: 'Buku Tamu', icon: 'user-check' },
+                                                        { id: 'dokumentasi-dash', label: 'Dokumentasi', icon: 'image' },
+                                                        { id: 'notulen-dash', label: 'Notulen Transkrip', icon: 'file-text' },
+                                                        { id: 'pengumuman-dash', label: 'Kelola Pengumuman', icon: 'megaphone' }
+                                                    ]).map((m) => (
                                                     <button
                                                         key={m.id}
                                                         onClick={() => setActiveDashboardMenu(m.id)}
