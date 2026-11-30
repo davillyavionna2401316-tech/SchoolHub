@@ -410,10 +410,17 @@
                         setIsLoggedIn(true);
                         setUserProfile((prev) => ({ ...prev, email: data.session.user.email || prev.email }));
                         const { data: savedProfile, error: profileLoadError } = await supabaseClient.from('profil_admin').select('*').eq('user_id', data.session.user.id).maybeSingle();
-                        if (!profileLoadError && savedProfile) {
-                            const restored = { name: savedProfile.nama_lengkap || 'Administrator SchoolHub', username: 'admin', email: data.session.user.email || savedProfile.email || '', role: normalizePortalRole(savedProfile.jabatan), unit: savedProfile.unit_kerja || 'Humas & Tata Usaha', avatar: savedProfile.foto_profil_url || '' };
-                            if (mounted) { setUserProfile(restored); setProfileForm((prev) => ({ ...prev, ...restored })); }
+                        if (profileLoadError || !savedProfile) {
+                            console.error('Profil admin belum tersedia:', profileLoadError?.message || 'Data profil belum dibuat.');
+                            await supabaseClient.auth.signOut();
+                            if (mounted) {
+                                setIsLoggedIn(false);
+                                showToast('Akun belum memiliki profil akses. Hubungi administrator untuk mengatur portal.', 'error');
+                            }
+                            return;
                         }
+                        const restored = { name: savedProfile.nama_lengkap || 'Administrator SchoolHub', username: 'admin', email: data.session.user.email || savedProfile.email || '', role: normalizePortalRole(savedProfile.jabatan), unit: savedProfile.unit_kerja || 'Humas & Tata Usaha', avatar: savedProfile.foto_profil_url || '' };
+                        if (mounted) { setUserProfile(restored); setProfileForm((prev) => ({ ...prev, ...restored })); }
                         const { data: rows, error: rowsError } = await supabaseClient
                             .from('aspirasi_laporan').select('*').order('created_at', { ascending: false });
                         if (!rowsError && mounted) setAspirasiList(rows || []);
@@ -481,20 +488,23 @@
                 }
                 const { data: savedProfile, error: profileLoadError } = await supabaseClient
                     .from('profil_admin').select('*').eq('user_id', data.user.id).maybeSingle();
-                if (profileLoadError) {
-                    console.error('Gagal memuat profil admin:', profileLoadError.message);
-                } else if (savedProfile) {
-                    const restoredProfile = {
-                        name: savedProfile.nama_lengkap || 'Administrator SchoolHub',
-                        username: 'admin',
-                        email: data.user.email || savedProfile.email || '',
-                        role: normalizePortalRole(savedProfile.jabatan),
-                        unit: savedProfile.unit_kerja || 'Humas & Tata Usaha',
-                        avatar: savedProfile.foto_profil_url || ''
-                    };
-                    setUserProfile(restoredProfile);
-                    setProfileForm((prev) => ({ ...prev, ...restoredProfile, oldPass: '', newPass: '', confirmPass: '' }));
+                if (profileLoadError || !savedProfile) {
+                    console.error('Profil admin belum tersedia:', profileLoadError?.message || 'Data profil belum dibuat.');
+                    await supabaseClient.auth.signOut();
+                    setIsLoggedIn(false);
+                    showToast('Akun berhasil dikenali, tetapi profil akses belum diatur. Hubungi administrator.', 'error');
+                    return;
                 }
+                const restoredProfile = {
+                    name: savedProfile.nama_lengkap || 'Administrator SchoolHub',
+                    username: 'admin',
+                    email: data.user.email || savedProfile.email || '',
+                    role: normalizePortalRole(savedProfile.jabatan),
+                    unit: savedProfile.unit_kerja || 'Humas & Tata Usaha',
+                    avatar: savedProfile.foto_profil_url || ''
+                };
+                setUserProfile(restoredProfile);
+                setProfileForm((prev) => ({ ...prev, ...restoredProfile, oldPass: '', newPass: '', confirmPass: '' }));
                 const { data: rows, error: rowsError } = await supabaseClient
                     .from('aspirasi_laporan').select('*').order('created_at', { ascending: false });
                 if (rowsError) {
