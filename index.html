@@ -492,9 +492,20 @@
                 }
                 const { data: savedProfile, error: profileLoadError } = await supabaseClient
                     .from('profil_admin').select('*').eq('user_id', data.user.id).maybeSingle();
-                if (profileLoadError || !isAllowedAdminProfile(savedProfile)) {
+                if (profileLoadError || !savedProfile || !isAllowedAdminProfile(savedProfile)) {
+                    console.error('Pemeriksaan hak akses gagal:', {
+                        userId: data.user.id,
+                        profileLoadError: profileLoadError?.message || null,
+                        profileDitemukan: !!savedProfile,
+                        jabatanTersimpan: savedProfile?.jabatan || null
+                    });
                     await supabaseClient.auth.signOut();
-                    showToast('Akses ditolak. Hanya Kepala Sekolah dan Humas & TU yang dapat masuk.', 'error');
+                    const alasan = profileLoadError
+                        ? 'Profil gagal dibaca: ' + profileLoadError.message
+                        : !savedProfile
+                            ? 'Profil akun tidak ditemukan untuk User ID ini.'
+                            : 'Jabatan tidak dikenali: ' + String(savedProfile.jabatan);
+                    showToast('Login ditolak. ' + alasan, 'error');
                     return;
                 }
                 {
