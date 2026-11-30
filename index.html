@@ -279,7 +279,7 @@
             // Auth State
             const [isLoggedIn, setIsLoggedIn] = useState(false);
             const [authLoading, setAuthLoading] = useState(false);
-            const [loginForm, setLoginForm] = useState({ email: 'smpn28.mlg@gmail.com', password: '', role: 'Administrator & Tim IT' });
+            const [loginForm, setLoginForm] = useState({ email: 'smpn28.mlg@gmail.com', password: '', role: 'Kepala Sekolah' });
 
             // Notulen Archive Modal Detail State
             const [selectedNotulenDetail, setSelectedNotulenDetail] = useState(null);
@@ -1847,9 +1847,8 @@
                                             onChange={(e) => setLoginForm({ ...loginForm, role: e.target.value })}
                                             className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white focus:ring-2 focus:ring-cyan-500 focus:outline-none"
                                         >
-                                            <option value="Administrator & Tim IT">Administrator Utama & Tim IT</option>
-                                            <option value="Notulis Rapat & Humas">Notulis Rapat & Humas</option>
-                                            <option value="Petugas Sarpras & Kesiswaan">Petugas Sarpras & Kesiswaan</option>
+                                            <option value="Kepala Sekolah">Kepala Sekolah</option>
+                                            <option value="Humas & TU">Humas & TU</option>
                                         </select>
                                     </div>
 
