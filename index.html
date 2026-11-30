@@ -431,7 +431,7 @@
                             return;
                         }
                         setIsLoggedIn(true);
-                        const restored = { name: savedProfile.nama_lengkap || 'Administrator SchoolHub', username: 'admin', email: data.session.user.email || savedProfile.email || '', role: savedProfile.jabatan, unit: savedProfile.unit_kerja || '', avatar: savedProfile.foto_profil_url || '' };
+                        const restored = { name: savedProfile.nama_lengkap || 'Administrator SchoolHub', username: 'admin', email: data.session.user.email || savedProfile.email || '', role: normalizeAdminRole(savedProfile.jabatan), unit: savedProfile.unit_kerja || '', avatar: savedProfile.foto_profil_url || '' };
                         if (mounted) { setUserProfile(restored); setProfileForm((prev) => ({ ...prev, ...restored })); }
                         const { data: rows, error: rowsError } = await supabaseClient
                             .from('aspirasi_laporan').select('*').order('created_at', { ascending: false });
