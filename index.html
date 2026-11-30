@@ -260,6 +260,13 @@
             }
         ];
 
+        const ALLOWED_ADMIN_ROLES = ['kepala sekolah', 'humas & tu'];
+
+        const isAllowedAdminProfile = (profile) => {
+            const role = String(profile?.jabatan || '').trim().toLowerCase();
+            return ALLOWED_ADMIN_ROLES.includes(role);
+        };
+
         function App() {
             // Navigation & User State
             const [activePortal, setActivePortal] = useState('public');
@@ -405,13 +412,19 @@
                     if (error) console.error('Gagal memeriksa sesi:', error.message);
                     if (!mounted) return;
                     if (data?.session?.user) {
-                        setIsLoggedIn(true);
-                        setUserProfile((prev) => ({ ...prev, email: data.session.user.email || prev.email }));
                         const { data: savedProfile, error: profileLoadError } = await supabaseClient.from('profil_admin').select('*').eq('user_id', data.session.user.id).maybeSingle();
-                        if (!profileLoadError && savedProfile) {
-                            const restored = { name: savedProfile.nama_lengkap || 'Administrator SchoolHub', username: 'admin', email: data.session.user.email || savedProfile.email || '', role: savedProfile.jabatan || 'Administrator & Tim IT', unit: savedProfile.unit_kerja || 'Sub Bagian Tata Usaha & IT', avatar: savedProfile.foto_profil_url || '' };
-                            if (mounted) { setUserProfile(restored); setProfileForm((prev) => ({ ...prev, ...restored })); }
+                        if (profileLoadError || !isAllowedAdminProfile(savedProfile)) {
+                            await supabaseClient.auth.signOut();
+                            if (mounted) {
+                                setIsLoggedIn(false);
+                                setActivePortal('public');
+                                showToast('Akses ditolak. Hanya Kepala Sekolah dan Humas & TU yang dapat masuk.', 'error');
+                            }
+                            return;
                         }
+                        setIsLoggedIn(true);
+                        const restored = { name: savedProfile.nama_lengkap || 'Administrator SchoolHub', username: 'admin', email: data.session.user.email || savedProfile.email || '', role: savedProfile.jabatan, unit: savedProfile.unit_kerja || '', avatar: savedProfile.foto_profil_url || '' };
+                        if (mounted) { setUserProfile(restored); setProfileForm((prev) => ({ ...prev, ...restored })); }
                         const { data: rows, error: rowsError } = await supabaseClient
                             .from('aspirasi_laporan').select('*').order('created_at', { ascending: false });
                         if (!rowsError && mounted) setAspirasiList(rows || []);
@@ -479,9 +492,12 @@
                 }
                 const { data: savedProfile, error: profileLoadError } = await supabaseClient
                     .from('profil_admin').select('*').eq('user_id', data.user.id).maybeSingle();
-                if (profileLoadError) {
-                    console.error('Gagal memuat profil admin:', profileLoadError.message);
-                } else if (savedProfile) {
+                if (profileLoadError || !isAllowedAdminProfile(savedProfile)) {
+                    await supabaseClient.auth.signOut();
+                    showToast('Akses ditolak. Hanya Kepala Sekolah dan Humas & TU yang dapat masuk.', 'error');
+                    return;
+                }
+                {
                     const restoredProfile = {
                         name: savedProfile.nama_lengkap || 'Administrator SchoolHub',
                         username: 'admin',
