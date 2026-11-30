@@ -260,8 +260,6 @@
             }
         ];
 
-        const normalizePortalRole = (role) => role === 'Kepala Sekolah' ? 'Kepala Sekolah' : 'Humas & TU';
-
         function App() {
             // Navigation & User State
             const [activePortal, setActivePortal] = useState('public');
@@ -274,7 +272,7 @@
             // Auth State
             const [isLoggedIn, setIsLoggedIn] = useState(false);
             const [authLoading, setAuthLoading] = useState(false);
-            const [loginForm, setLoginForm] = useState({ email: 'smpn28.mlg@gmail.com', password: '' });
+            const [loginForm, setLoginForm] = useState({ email: 'smpn28.mlg@gmail.com', password: '', role: 'Administrator & Tim IT' });
 
             // Notulen Archive Modal Detail State
             const [selectedNotulenDetail, setSelectedNotulenDetail] = useState(null);
@@ -307,8 +305,8 @@
                 name: 'Administrator SchoolHub',
                 username: 'admin',
                 email: 'smpn28.mlg@gmail.com',
-                role: 'Humas & TU',
-                unit: 'Humas & Tata Usaha',
+                role: 'Administrator & Tim IT',
+                unit: 'Sub Bagian Tata Usaha & IT',
                 avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=200'
             });
 
@@ -410,17 +408,10 @@
                         setIsLoggedIn(true);
                         setUserProfile((prev) => ({ ...prev, email: data.session.user.email || prev.email }));
                         const { data: savedProfile, error: profileLoadError } = await supabaseClient.from('profil_admin').select('*').eq('user_id', data.session.user.id).maybeSingle();
-                        if (profileLoadError || !savedProfile) {
-                            console.error('Profil admin belum tersedia:', profileLoadError?.message || 'Data profil belum dibuat.');
-                            await supabaseClient.auth.signOut();
-                            if (mounted) {
-                                setIsLoggedIn(false);
-                                showToast('Akun belum memiliki profil akses. Hubungi administrator untuk mengatur portal.', 'error');
-                            }
-                            return;
+                        if (!profileLoadError && savedProfile) {
+                            const restored = { name: savedProfile.nama_lengkap || 'Administrator SchoolHub', username: 'admin', email: data.session.user.email || savedProfile.email || '', role: savedProfile.jabatan || 'Administrator & Tim IT', unit: savedProfile.unit_kerja || 'Sub Bagian Tata Usaha & IT', avatar: savedProfile.foto_profil_url || '' };
+                            if (mounted) { setUserProfile(restored); setProfileForm((prev) => ({ ...prev, ...restored })); }
                         }
-                        const restored = { name: savedProfile.nama_lengkap || 'Administrator SchoolHub', username: 'admin', email: data.session.user.email || savedProfile.email || '', role: normalizePortalRole(savedProfile.jabatan), unit: savedProfile.unit_kerja || 'Humas & Tata Usaha', avatar: savedProfile.foto_profil_url || '' };
-                        if (mounted) { setUserProfile(restored); setProfileForm((prev) => ({ ...prev, ...restored })); }
                         const { data: rows, error: rowsError } = await supabaseClient
                             .from('aspirasi_laporan').select('*').order('created_at', { ascending: false });
                         if (!rowsError && mounted) setAspirasiList(rows || []);
@@ -488,23 +479,20 @@
                 }
                 const { data: savedProfile, error: profileLoadError } = await supabaseClient
                     .from('profil_admin').select('*').eq('user_id', data.user.id).maybeSingle();
-                if (profileLoadError || !savedProfile) {
-                    console.error('Profil admin belum tersedia:', profileLoadError?.message || 'Data profil belum dibuat.');
-                    await supabaseClient.auth.signOut();
-                    setIsLoggedIn(false);
-                    showToast('Akun berhasil dikenali, tetapi profil akses belum diatur. Hubungi administrator.', 'error');
-                    return;
+                if (profileLoadError) {
+                    console.error('Gagal memuat profil admin:', profileLoadError.message);
+                } else if (savedProfile) {
+                    const restoredProfile = {
+                        name: savedProfile.nama_lengkap || 'Administrator SchoolHub',
+                        username: 'admin',
+                        email: data.user.email || savedProfile.email || '',
+                        role: savedProfile.jabatan || 'Administrator & Tim IT',
+                        unit: savedProfile.unit_kerja || 'Sub Bagian Tata Usaha & IT',
+                        avatar: savedProfile.foto_profil_url || ''
+                    };
+                    setUserProfile(restoredProfile);
+                    setProfileForm((prev) => ({ ...prev, ...restoredProfile, oldPass: '', newPass: '', confirmPass: '' }));
                 }
-                const restoredProfile = {
-                    name: savedProfile.nama_lengkap || 'Administrator SchoolHub',
-                    username: 'admin',
-                    email: data.user.email || savedProfile.email || '',
-                    role: normalizePortalRole(savedProfile.jabatan),
-                    unit: savedProfile.unit_kerja || 'Humas & Tata Usaha',
-                    avatar: savedProfile.foto_profil_url || ''
-                };
-                setUserProfile(restoredProfile);
-                setProfileForm((prev) => ({ ...prev, ...restoredProfile, oldPass: '', newPass: '', confirmPass: '' }));
                 const { data: rows, error: rowsError } = await supabaseClient
                     .from('aspirasi_laporan').select('*').order('created_at', { ascending: false });
                 if (rowsError) {
@@ -1837,9 +1825,16 @@
                                     </div>
 
                                     <div>
-                                        <div className="rounded-xl border border-slate-700 bg-slate-900/70 px-3 py-3 text-xs text-slate-400">
-                                            Hak akses portal ditentukan berdasarkan jabatan akun yang telah diatur oleh administrator.
-                                        </div>
+                                        <label className="block font-semibold text-slate-300 mb-1">Hak Akses / Unit Jabatan</label>
+                                        <select
+                                            value={loginForm.role}
+                                            onChange={(e) => setLoginForm({ ...loginForm, role: e.target.value })}
+                                            className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white focus:ring-2 focus:ring-cyan-500 focus:outline-none"
+                                        >
+                                            <option value="Administrator & Tim IT">Administrator Utama & Tim IT</option>
+                                            <option value="Notulis Rapat & Humas">Notulis Rapat & Humas</option>
+                                            <option value="Petugas Sarpras & Kesiswaan">Petugas Sarpras & Kesiswaan</option>
+                                        </select>
                                     </div>
 
                                     <button
@@ -1878,12 +1873,11 @@
                                             <div className="px-3 text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-2">MENU UTAMA</div>
                                             <nav className="space-y-1">
                                                 {[
-                                                    { id: 'dashboard', label: 'Dashboard', icon: 'bar-chart-3' },
-                                                    { id: 'buku-tamu-dash', label: 'Buku Tamu', icon: 'user-check' },
-                                                    { id: 'dokumentasi-dash', label: 'Dokumentasi', icon: 'image' },
-                                                    ...(userProfile.role === 'Kepala Sekolah'
-                                                        ? [{ id: 'aspirasi-dash', label: 'Aspirasi', icon: 'message-square' }]
-                                                        : [{ id: 'notulen-dash', label: 'Notulen Transkrip', icon: 'file-text' }]),
+                                                    { id: 'dashboard', label: 'Dashboard Statistik', icon: 'bar-chart-3' },
+                                                    { id: 'buku-tamu-dash', label: 'Buku Tamu Kelola', icon: 'user-check' },
+                                                    { id: 'dokumentasi-dash', label: 'Kelola Dokumentasi', icon: 'image' },
+                                                    { id: 'notulen-dash', label: 'Notulen & Transkrip', icon: 'file-text' },
+                                                    { id: 'aspirasi-dash', label: 'Aspirasi & Pengaduan', icon: 'message-square' },
                                                     { id: 'pengumuman-dash', label: 'Kelola Pengumuman', icon: 'megaphone' }
                                                 ].map((m) => (
                                                     <button
@@ -2101,7 +2095,7 @@
                                 )}
 
                                 {/* MENU: NOTULEN & TRANSKRIP */}
-                                {activeDashboardMenu === 'notulen-dash' && userProfile.role === 'Humas & TU' && (
+                                {activeDashboardMenu === 'notulen-dash' && (
                                     <div className="space-y-6">
                                         <div>
                                             <h2 className="text-2xl font-black text-slate-900">Pencatat Notulen & Transkrip Suara</h2>
@@ -2264,7 +2258,7 @@
                                 )}
 
                                 {/* MENU: ASPIRASI & PENGADUAN KELOLA */}
-                                {activeDashboardMenu === 'aspirasi-dash' && userProfile.role === 'Kepala Sekolah' && (
+                                {activeDashboardMenu === 'aspirasi-dash' && (
                                     <div className="space-y-6">
                                         <div>
                                             <h2 className="text-2xl font-black text-slate-900">Manajemen Aspirasi & Pengaduan</h2>
@@ -2384,7 +2378,7 @@
                                                     </div>
                                                 </div>
                                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                                    <div><label className="block font-semibold text-slate-700 mb-1">Jabatan</label><input value={userProfile.role || ''} readOnly className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-slate-600" /><p className="mt-1 text-[10px] text-slate-500">Jabatan dan hak akses ditetapkan oleh administrator.</p></div>
+                                                    <div><label className="block font-semibold text-slate-700 mb-1">Jabatan</label><input value={profileForm.role || ''} onChange={(e)=>setProfileForm({...profileForm,role:e.target.value})} className="w-full px-3 py-2 rounded-xl border border-slate-300" /></div>
                                                     <div><label className="block font-semibold text-slate-700 mb-1">Unit Kerja</label><input value={profileForm.unit || ''} onChange={(e)=>setProfileForm({...profileForm,unit:e.target.value})} className="w-full px-3 py-2 rounded-xl border border-slate-300" /></div>
                                                 </div>
                                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
