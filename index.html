@@ -500,19 +500,26 @@
                 }
                 const { data: savedProfile, error: profileLoadError } = await supabaseClient
                     .from('profil_admin').select('*').eq('user_id', data.user.id).maybeSingle();
-                if (profileLoadError || !savedProfile || !isAllowedAdminProfile(savedProfile)) {
+                const selectedRole = normalizeAdminRole(loginForm.role).toLowerCase();
+                const accountRole = normalizeAdminRole(savedProfile?.jabatan).toLowerCase();
+                const roleMismatch = !!savedProfile && accountRole !== selectedRole;
+                if (profileLoadError || !savedProfile || !isAllowedAdminProfile(savedProfile) || roleMismatch) {
                     console.error('Pemeriksaan hak akses gagal:', {
                         userId: data.user.id,
                         profileLoadError: profileLoadError?.message || null,
                         profileDitemukan: !!savedProfile,
-                        jabatanTersimpan: savedProfile?.jabatan || null
+                        jabatanTersimpan: savedProfile?.jabatan || null,
+                        hakAksesDipilih: loginForm.role,
+                        roleMismatch
                     });
                     await supabaseClient.auth.signOut();
                     const alasan = profileLoadError
                         ? 'Profil gagal dibaca: ' + profileLoadError.message
                         : !savedProfile
                             ? 'Profil akun tidak ditemukan untuk User ID ini.'
-                            : 'Jabatan tidak dikenali: ' + String(savedProfile.jabatan);
+                            : roleMismatch
+                                ? 'Akun ini terdaftar sebagai ' + normalizeAdminRole(savedProfile.jabatan) + '. Pilih hak akses yang sesuai.'
+                                : 'Jabatan tidak dikenali: ' + String(savedProfile.jabatan);
                     showToast('Login ditolak. ' + alasan, 'error');
                     return;
                 }
