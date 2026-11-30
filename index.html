@@ -262,8 +262,16 @@
 
         const ALLOWED_ADMIN_ROLES = ['kepala sekolah', 'humas & tu'];
 
+        const normalizeAdminRole = (value) => {
+            const role = String(value || '').trim().toLowerCase();
+            if (role === 'humas') return 'Humas & TU';
+            if (role === 'humas & tu') return 'Humas & TU';
+            if (role === 'kepala sekolah') return 'Kepala Sekolah';
+            return String(value || '').trim();
+        };
+
         const isAllowedAdminProfile = (profile) => {
-            const role = String(profile?.jabatan || '').trim().toLowerCase();
+            const role = normalizeAdminRole(profile?.jabatan).toLowerCase();
             return ALLOWED_ADMIN_ROLES.includes(role);
         };
 
@@ -513,7 +521,7 @@
                         name: savedProfile.nama_lengkap || 'Administrator SchoolHub',
                         username: 'admin',
                         email: data.user.email || savedProfile.email || '',
-                        role: savedProfile.jabatan || 'Administrator & Tim IT',
+                        role: normalizeAdminRole(savedProfile.jabatan) || 'Administrator & Tim IT',
                         unit: savedProfile.unit_kerja || 'Sub Bagian Tata Usaha & IT',
                         avatar: savedProfile.foto_profil_url || ''
                     };
