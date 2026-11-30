@@ -1871,7 +1871,7 @@
                     )}
 
                     {/* STAFF EXECUTIVE DASHBOARD */}
-                    {activePortal === 'dashboard' && (
+                    {activePortal === 'dashboard' && isLoggedIn && isAllowedAdminProfile({ jabatan: userProfile.role }) && (
                         <div className="flex-1 flex flex-col md:flex-row bg-slate-100">
                             {/* DASHBOARD SIDEBAR */}
                             <aside className="w-full md:w-64 bg-slate-900 text-slate-300 flex flex-col justify-between shrink-0 border-r border-slate-800">
@@ -1905,7 +1905,15 @@
                                                     ]).map((m) => (
                                                     <button
                                                         key={m.id}
-                                                        onClick={() => setActiveDashboardMenu(m.id)}
+                                                        onClick={() => {
+                                                            const role = String(userProfile.role || '').trim().toLowerCase();
+                                                            const allowedMenus = role === 'kepala sekolah'
+                                                                ? ['dashboard', 'buku-tamu-dash', 'dokumentasi-dash', 'aspirasi-dash', 'pengumuman-dash', 'arsip-notulen', 'profil']
+                                                                : role === 'humas & tu'
+                                                                    ? ['dashboard', 'buku-tamu-dash', 'dokumentasi-dash', 'notulen-dash', 'pengumuman-dash', 'arsip-notulen', 'profil']
+                                                                    : [];
+                                                            if (allowedMenus.includes(m.id)) setActiveDashboardMenu(m.id);
+                                                        }}
                                                         className={`w-full px-3 py-2 rounded-xl flex items-center gap-2.5 font-medium transition-all ${
                                                             activeDashboardMenu === m.id
                                                                 ? 'bg-cyan-500 text-slate-950 font-bold'
