@@ -468,6 +468,16 @@
                     })
                     .subscribe();
 
+                const notulenChannel = supabaseClient
+                    .channel('notulen-rapat-realtime')
+                    .on('postgres_changes', { event: '*', schema: 'public', table: 'notulen_rapat' }, async () => {
+                        const { data: minutes, error: minutesError } = await supabaseClient
+                            .from('notulen_rapat').select('*').order('created_at', { ascending: false });
+                        if (!minutesError) setNotulenList(minutes || []);
+                        else console.error('Gagal memperbarui arsip notulen secara realtime:', minutesError.message);
+                    })
+                    .subscribe();
+
                 restoreSession();
                 const { data: authListener } = supabaseClient.auth.onAuthStateChange((_event, session) => {
                     if (!mounted) return;
@@ -477,6 +487,7 @@
                     mounted = false;
                     authListener?.subscription?.unsubscribe();
                     supabaseClient.removeChannel(guestbookChannel);
+                    supabaseClient.removeChannel(notulenChannel);
                 };
             }, []);
 
