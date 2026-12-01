@@ -1164,9 +1164,22 @@
                 showToast('Profil admin berhasil disimpan.');
             };
 
-            const handleVerifyGuest = (id) => {
-                setGuestbookList(guestbookList.map(g => g.id === id ? { ...g, status: 'Terverifikasi' } : g));
-                showToast('Tamu berhasil diverifikasi.');
+            const handleVerifyGuest = async (id) => {
+                const { error } = await supabaseClient
+                    .from('buku_tamu')
+                    .update({ status: 'Terverifikasi' })
+                    .eq('id', id);
+
+                if (error) {
+                    console.error('Gagal memverifikasi tamu:', error);
+                    showToast('Verifikasi gagal disimpan: ' + error.message, 'error');
+                    return;
+                }
+
+                setGuestbookList((prev) => prev.map((guest) =>
+                    guest.id === id ? { ...guest, status: 'Terverifikasi' } : guest
+                ));
+                showToast('Tamu berhasil diverifikasi dan tersimpan.');
             };
 
             const renderStatusBadge = (status) => {
