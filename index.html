@@ -1161,11 +1161,10 @@
             };
 
             const handleVerifyGuest = async (id) => {
-                const { data, error } = await supabaseClient
+                const { error } = await supabaseClient
                     .from('buku_tamu')
                     .update({ status: 'Terverifikasi' })
-                    .eq('id', id)
-                    .select('id, status');
+                    .eq('id', id);
 
                 if (error) {
                     console.error('Gagal memverifikasi tamu:', error);
@@ -1173,18 +1172,12 @@
                     return;
                 }
 
-                if (!data || data.length === 0) {
-                    showToast('Verifikasi gagal: data tamu tidak ditemukan atau perubahan tidak diizinkan.', 'error');
-                    return;
-                }
-
-                const verifiedGuest = data[0];
                 setGuestbookList((prev) => prev.map((guest) =>
-                    String(guest.id) === String(verifiedGuest.id)
-                        ? { ...guest, status: verifiedGuest.status }
+                    String(guest.id) === String(id)
+                        ? { ...guest, status: 'Terverifikasi' }
                         : guest
                 ));
-                showToast('Tamu berhasil diverifikasi dan tersimpan.');
+                showToast('Status verifikasi berhasil dikirim. Muat ulang halaman untuk memastikan perubahan tersimpan.');
             };
 
             const renderStatusBadge = (status) => {
