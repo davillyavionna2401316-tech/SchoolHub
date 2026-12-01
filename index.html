@@ -1161,10 +1161,11 @@
             };
 
             const handleVerifyGuest = async (id) => {
-                const { error } = await supabaseClient
+                const { data, error } = await supabaseClient
                     .from('buku_tamu')
                     .update({ status: 'Terverifikasi' })
-                    .eq('id', id);
+                    .eq('id', id)
+                    .select('id, status');
 
                 if (error) {
                     console.error('Gagal memverifikasi tamu:', error);
@@ -1172,12 +1173,19 @@
                     return;
                 }
 
+                if (!data || data.length === 0) {
+                    console.error('Verifikasi buku tamu tidak mengubah baris. Periksa kebijakan RLS UPDATE dan SELECT untuk akun yang sedang login.', { id });
+                    showToast('Verifikasi belum tersimpan. Hak akses database akun Kepala Sekolah perlu diperiksa.', 'error');
+                    return;
+                }
+
+                const verifiedGuest = data[0];
                 setGuestbookList((prev) => prev.map((guest) =>
-                    String(guest.id) === String(id)
-                        ? { ...guest, status: 'Terverifikasi' }
+                    String(guest.id) === String(verifiedGuest.id)
+                        ? { ...guest, status: verifiedGuest.status }
                         : guest
                 ));
-                showToast('Status verifikasi berhasil dikirim. Muat ulang halaman untuk memastikan perubahan tersimpan.');
+                showToast('Tamu berhasil diverifikasi dan tersimpan.');
             };
 
             const renderStatusBadge = (status) => {
